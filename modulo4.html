@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 4: Costo Acumulado</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .result-box { background-color: #f8f9fa; border-left: 4px solid #0d6efd; padding: 15px; }
+        .interpretation-box { background-color: #e9ecef; border-left: 4px solid #6f42c1; padding: 15px; }
+        .method-compare { font-family: monospace; font-size: 1.1em; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">Simulador Numérico</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo1.html">Módulo 1</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo2.html">Módulo 2</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo3.html">Módulo 3</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="modulo4.html">Módulo 4</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo5.html">Módulo 5</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <h1 class="mb-3">Escenario D: Costo acumulado y pérdida del poder adquisitivo</h1>
+        <p class="lead">Cálculo del gasto familiar mensual ante el aumento progresivo de precios usando <strong>Integración Numérica</strong>.</p>
+
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Modelo Matemático: Área bajo la curva</h5>
+            </div>
+            <div class="card-body">
+                <p>El gasto acumulado en un mes (30 días) se define como la integral de la función de precios a lo largo del tiempo. Al no tener siempre una función analítica sencilla, usamos integración numérica para aproximar el área:</p>
+                <ul>
+                    <li><strong>Regla del Trapecio:</strong> Aproxima el área uniendo los puntos con líneas rectas.</li>
+                    <li><strong>Simpson 1/3:</strong> Utiliza polinomios de grado 2 (parábolas) para conectar grupos de 3 puntos. (Requiere número par de intervalos).</li>
+                    <li><strong>Simpson 3/8:</strong> Utiliza polinomios de grado 3 (cúbicas) para conectar grupos de 4 puntos. (Requiere intervalos múltiplos de 3).</li>
+                </ul>
+                <p class="text-muted small">Nota: Utilizaremos n = 30 intervalos (días del mes), lo cual es múltiplo de 2 y de 3, permitiendo que todos los métodos funcionen perfectamente.</p>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Parámetros del Gasto</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="integrationForm">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Producto/Canasta:</label>
+                                <select class="form-select" id="productSelect">
+                                    <option value="canasta">Canasta Básica Familiar</option>
+                                    <option value="carne">Carne de Res (kilo diario)</option>
+                                    <option value="verduras">Verduras y Tubérculos</option>
+                                </select>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Costo Inicial Diario (Bs) el Día 0:</label>
+                                <input type="number" id="basePrice" class="form-control" value="150" required>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Comportamiento de la Inflación:</label>
+                                <select class="form-select" id="inflationType">
+                                    <option value="lineal">Lineal (Aumento constante por día)</option>
+                                    <option value="exponencial">Exponencial (Aumento porcentual por día)</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Tasa / Factor de aumento:</label>
+                                <input type="number" id="inflationRate" class="form-control" value="2" step="0.1" title="Si es lineal: Bs aumentados por día. Si es exponencial: % de aumento diario." required>
+                                <small class="text-muted" id="rateHelp">Ej: 2 Bs diarios extra.</small>
+                            </div>
+
+                            <button type="button" class="btn btn-primary w-100" onclick="ejecutarIntegracion()">Calcular Gasto Mensual</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0">Comparación de Métodos</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-2">Gasto total calculado por cada algoritmo (Integral de 0 a 30):</p>
+                        <ul class="list-group list-group-flush method-compare" id="methodComparisonList">
+                            <li class="list-group-item">Trapecio: <span id="resTrapecio">--</span> Bs</li>
+                            <li class="list-group-item">Simpson 1/3: <span id="resSimpson13">--</span> Bs</li>
+                            <li class="list-group-item border-bottom-0">Simpson 3/8: <span id="resSimpson38">--</span> Bs</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">Costo Acumulado (Área bajo la curva)</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="costChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header" style="background-color: #6f42c1; color: white;">
+                        <h5 class="mb-0">Interpretación Económica</h5>
+                    </div>
+                    <div class="card-body interpretation-box">
+                        <ul id="interpretationList" class="mb-0">
+                            <li>Ejecute la simulación para calcular el costo y la pérdida adquisitiva.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let costChart = null;
+
+        // Actualizar el texto de ayuda según el tipo de inflación
+        document.getElementById('inflationType').addEventListener('change', function() {
+            const help = document.getElementById('rateHelp');
+            if(this.value === 'lineal') {
+                help.innerText = "Ej: 2 Bs diarios extra.";
+                document.getElementById('inflationRate').value = 2;
+            } else {
+                help.innerText = "Ej: 1.5% de aumento diario (interés compuesto).";
+                document.getElementById('inflationRate').value = 1.5;
+            }
+        });
+
+        function ejecutarIntegracion() {
+            const P0 = parseFloat(document.getElementById('basePrice').value);
+            const rate = parseFloat(document.getElementById('inflationRate').value);
+            const type = document.getElementById('inflationType').value;
+            const product = document.getElementById('productSelect').options[document.getElementById('productSelect').selectedIndex].text;
+
+            const n = 30; // 30 días del mes
+            const a = 0;
+            const b = 30;
+            const h = (b - a) / n;
+
+            // Definir la función de precios P(t)
+            let P;
+            if (type === 'lineal') {
+                P = (t) => P0 + rate * t;
+            } else {
+                // Tasa porcentual a decimal
+                let r = rate / 100; 
+                P = (t) => P0 * Math.pow(1 + r, t);
+            }
+
+            // Generar valores diarios
+            let T = [];
+            let Y = [];
+            let Y_ideal = []; // Lo que se hubiera gastado sin inflación
+            for (let i = 0; i <= n; i++) {
+                let t = a + i * h;
+                T.push(t);
+                Y.push(P(t));
+                Y_ideal.push(P0);
+            }
+
+            // --- MÉTODOS DE INTEGRACIÓN NUMÉRICA ---
+
+            // 1. Regla del Trapecio
+            let sumTrapecio = P(a) + P(b);
+            for (let i = 1; i < n; i++) sumTrapecio += 2 * P(a + i * h);
+            let areaTrapecio = (h / 2) * sumTrapecio;
+
+            // 2. Regla de Simpson 1/3
+            let sumSimpson13 = P(a) + P(b);
+            for (let i = 1; i < n; i++) {
+                if (i % 2 === 0) sumSimpson13 += 2 * P(a + i * h);
+                else sumSimpson13 += 4 * P(a + i * h);
+            }
+            let areaSimpson13 = (h / 3) * sumSimpson13;
+
+            // 3. Regla de Simpson 3/8
+            let sumSimpson38 = P(a) + P(b);
+            for (let i = 1; i < n; i++) {
+                if (i % 3 === 0) sumSimpson38 += 2 * P(a + i * h);
+                else sumSimpson38 += 3 * P(a + i * h);
+            }
+            let areaSimpson38 = (3 * h / 8) * sumSimpson38;
+
+            // Gasto Ideal (Sin subir precios)
+            let gastoIdeal = P0 * 30; 
+
+            // Actualizar Interfaz
+            document.getElementById('resTrapecio').innerText = areaTrapecio.toFixed(2);
+            document.getElementById('resSimpson13').innerText = areaSimpson13.toFixed(2);
+            document.getElementById('resSimpson38').innerText = areaSimpson38.toFixed(2);
+
+            // Elegimos Simpson 1/3 como el valor principal representativo para las conclusiones
+            let gastoReal = areaSimpson13;
+
+            actualizarGrafico(T, Y, Y_ideal);
+            generarInterpretacion(gastoReal, gastoIdeal, areaTrapecio, areaSimpson13, areaSimpson38, type, product);
+        }
+
+        function actualizarGrafico(T, Y_real, Y_ideal) {
+            const ctx = document.getElementById('costChart').getContext('2d');
+            if (costChart) costChart.destroy();
+
+            costChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: T,
+                    datasets: [
+                        {
+                            label: 'Costo Diario Real (Inflación)',
+                            data: Y_real,
+                            borderColor: 'rgba(220, 53, 69, 1)',
+                            backgroundColor: 'rgba(220, 53, 69, 0.2)',
+                            borderWidth: 2,
+                            fill: true, // Esto representa visualmente la integral
+                            tension: 0.3
+                        },
+                        {
+                            label: 'Costo Diario Ideal (Sin subida)',
+                            data: Y_ideal,
+                            borderColor: 'rgba(25, 135, 84, 1)',
+                            borderDash: [5, 5],
+                            borderWidth: 2,
+                            fill: false,
+                            pointRadius: 0
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { title: { display: true, text: 'Días del Mes' } },
+                        y: { title: { display: true, text: 'Costo Diario (Bs)' }, beginAtZero: true }
+                    },
+                    plugins: {
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.parsed.y.toFixed(2) + ' Bs';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generarInterpretacion(gastoReal, gastoIdeal, trapecio, simpson13, simpson38, type, product) {
+            const list = document.getElementById('interpretationList');
+            let perdida = gastoReal - gastoIdeal;
+            let porcentajePerdida = (perdida / gastoIdeal) * 100;
+            
+            let html = "";
+
+            // ¿Cuánto gastó una familia durante el mes?
+            html += `<li><strong>¿Cuánto gastó una familia durante el mes?</strong> El costo acumulado aproximado, representando el área bajo la curva roja, es de <strong>${gastoReal.toFixed(2)} Bs</strong>.</li>`;
+
+            // ¿Cuánto hubiera gastado si los precios no subían?
+            html += `<li><strong>¿Cuánto hubiera gastado si los precios no subían?</strong> Si el precio se mantenía constante en el valor inicial (curva verde punteada), el gasto base en los 30 días habría sido de <strong>${gastoIdeal.toFixed(2)} Bs</strong>.</li>`;
+
+            // ¿Cuál fue la pérdida aproximada del poder adquisitivo?
+            html += `<li><strong>¿Cuál fue la pérdida aproximada del poder adquisitivo?</strong> La familia tuvo que destinar <strong>${perdida.toFixed(2)} Bs extras</strong> este mes para comprar exactamente lo mismo. Esto representa una pérdida de poder adquisitivo del <strong>${porcentajePerdida.toFixed(2)}%</strong> sobre su presupuesto original.</li>`;
+
+            // ¿Qué método de integración fue más preciso?
+            // Si es lineal, todos son exactos. Si es curva, Simpson es mejor.
+            if (type === 'lineal') {
+                html += `<li><strong>¿Qué método de integración fue más preciso?</strong> Al ser un crecimiento lineal (polinomio de grado 1), <strong>los tres métodos arrojan resultados exactos y casi idénticos</strong>. La regla del trapecio es suficiente para líneas rectas.</li>`;
+            } else {
+                let diffT_S = Math.abs(trapecio - simpson13);
+                html += `<li><strong>¿Qué método de integración fue más preciso?</strong> Al ser un comportamiento exponencial (curva), la regla del Trapecio genera un ligero error de truncamiento por unir puntos curvos con líneas rectas. Los métodos de <strong>Simpson (1/3 y 3/8) son considerablemente más precisos</strong> porque ajustan polinomios curvos a los datos.</li>`;
+            }
+
+            // ¿Qué producto afectó más al gasto mensual?
+            html += `<li><strong>¿Qué producto afectó más al gasto mensual?</strong> En esta simulación evaluamos: <em>${product}</em>. Si se replicara esta integral para cada elemento, aquel con la mayor área de disparidad entre la curva roja y la verde sería el responsable principal del déficit mensual.</li>`;
+
+            list.innerHTML = html;
+        }
+
+        // Simular al cargar
+        window.onload = ejecutarIntegracion;
+    </script>
+</body>
+</html>

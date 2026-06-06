@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Módulo 1: Red de Transporte</title>
+
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+      .matrix-input {
+        width: 70px;
+        text-align: center;
+      }
+      .result-box {
+        background-color: #f8f9fa;
+        border-left: 4px solid #0d6efd;
+        padding: 15px;
+      }
+      .interpretation-box {
+        background-color: #e9ecef;
+        border-left: 4px solid #198754;
+        padding: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+      <div class="container">
+        <a class="navbar-brand" href="index.html">Simulador Numérico</a>
+        <button
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+          <ul class="navbar-nav ms-auto">
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">Inicio</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="modulo1.html">Módulo 1</a>
+            </li>
+            <li class="nav-item"><a class="nav-link" href="modulo2.html">Módulo 2</a></li>
+            <li class="nav-item"><a class="nav-link" href="modulo3.html">Módulo 3</a></li>
+            <li class="nav-item"><a class="nav-link" href="modulo4.html">Módulo 4</a></li>
+            <li class="nav-item"><a class="nav-link" href="modulo5.html">Módulo 5</a></li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <div class="container my-5">
+      <h1 class="mb-3">
+        Escenario A: Optimización del abastecimiento y red de transporte
+      </h1>
+      <p class="lead">
+        Simulación de distribución de productos desde plantas de acopio hacia
+        distintas zonas mediante
+        <strong>Sistemas de Ecuaciones Lineales</strong>.
+      </p>
+
+      <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-secondary text-white">
+          <h5 class="mb-0">Modelo de Abastecimiento</h5>
+        </div>
+        <div class="card-body">
+          <p>
+            Las variables <strong>x₁, x₂, x₃</strong> representan la cantidad de
+            producto enviado a las zonas
+            <strong>Norte, Centro y Sur</strong> respectivamente.
+          </p>
+          <ul>
+            <li>
+              <strong>Ecuación 1 (Costos):</strong> Restricciones de presupuesto
+              de transporte.
+            </li>
+            <li>
+              <strong>Ecuación 2 (Capacidad):</strong> Límite de carga de los
+              vehículos disponibles.
+            </li>
+            <li>
+              <strong>Ecuación 3 (Tiempo):</strong> Restricciones de horas
+              operativas o demoras por rutas.
+            </li>
+          </ul>
+          <p class="text-muted small">
+            Nota: Para alterar la estabilidad (simular bloqueos o aumento de
+            demanda), modifique los coeficientes o los resultados esperados
+            (términos independientes).
+          </p>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="col-lg-6">
+          <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white">
+              <h5 class="mb-0">Formulario de Ingreso de Datos</h5>
+            </div>
+            <div class="card-body">
+              <form id="transportForm">
+                <h6 class="text-center mb-3">
+                  Matriz de Coeficientes (A) y Constantes (b)
+                </h6>
+
+                <div
+                  class="d-flex justify-content-center align-items-center mb-2"
+                >
+                  <span class="me-2">Costos:</span>
+                  <input
+                    type="number"
+                    id="a11"
+                    class="form-control matrix-input mx-1"
+                    value="10"
+                    required
+                  />x₁ +
+                  <input
+                    type="number"
+                    id="a12"
+                    class="form-control matrix-input mx-1"
+                    value="2"
+                    required
+                  />x₂ +
+                  <input
+                    type="number"
+                    id="a13"
+                    class="form-control matrix-input mx-1"
+                    value="1"
+                    required
+                  />x₃ =
+                  <input
+                    type="number"
+                    id="b1"
+                    class="form-control matrix-input mx-1 border-primary"
+                    value="120"
+                    required
+                    title="Presupuesto total"
+                  />
+                </div>
+
+                <div
+                  class="d-flex justify-content-center align-items-center mb-2"
+                >
+                  <span class="me-2">Capacidad:</span>
+                  <input
+                    type="number"
+                    id="a21"
+                    class="form-control matrix-input mx-1"
+                    value="1"
+                    required
+                  />x₁ +
+                  <input
+                    type="number"
+                    id="a22"
+                    class="form-control matrix-input mx-1"
+                    value="8"
+                    required
+                  />x₂ +
+                  <input
+                    type="number"
+                    id="a23"
+                    class="form-control matrix-input mx-1"
+                    value="2"
+                    required
+                  />x₃ =
+                  <input
+                    type="number"
+                    id="b2"
+                    class="form-control matrix-input mx-1 border-primary"
+                    value="90"
+                    required
+                    title="Capacidad total"
+                  />
+                </div>
+
+                <div
+                  class="d-flex justify-content-center align-items-center mb-3"
+                >
+                  <span class="me-2">Tiempo:</span>
+                  <input
+                    type="number"
+                    id="a31"
+                    class="form-control matrix-input mx-1"
+                    value="2"
+                    required
+                  />x₁ +
+                  <input
+                    type="number"
+                    id="a32"
+                    class="form-control matrix-input mx-1"
+                    value="1"
+                    required
+                  />x₂ +
+                  <input
+                    type="number"
+                    id="a33"
+                    class="form-control matrix-input mx-1"
+                    value="10"
+                    required
+                  />x₃ =
+                  <input
+                    type="number"
+                    id="b3"
+                    class="form-control matrix-input mx-1 border-primary"
+                    value="100"
+                    required
+                    title="Horas disponibles"
+                  />
+                </div>
+                <div class="mb-3">
+                  <label for="methodSelect" class="form-label"
+                    >Método Numérico:</label
+                  >
+                  <select
+                    class="form-select"
+                    id="methodSelect"
+                    onchange="toggleOmega()"
+                  >
+                    <option value="gauss-seidel">
+                      Gauss-Seidel (Iterativo)
+                    </option>
+                    <option value="jacobi">Jacobi (Iterativo)</option>
+                    <option value="sor">SOR (Iterativo con relajación)</option>
+                    <option value="lu">Factorización LU (Directo)</option>
+                    <option value="gradiente">
+                      Gradiente Conjugado (Iterativo)
+                    </option>
+                  </select>
+                </div>
+
+                <div class="mb-3 d-none" id="omegaDiv">
+                  <label for="omegaInput" class="form-label"
+                    >Parámetro de relajación (ω) para SOR:</label
+                  >
+                  <input
+                    type="number"
+                    id="omegaInput"
+                    class="form-control"
+                    value="1.25"
+                    step="0.01"
+                    min="0.1"
+                    max="1.99"
+                  />
+                  <small class="text-muted"
+                    >Valor recomendado entre 1 y 2.</small
+                  >
+                </div>
+
+                <button
+                  type="button"
+                  class="btn btn-primary w-100"
+                  onclick="resolverSistema()"
+                >
+                  Simular Distribución
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="card shadow-sm mb-4">
+            <div class="card-header bg-success text-white">
+              <h5 class="mb-0">Resultado del Sistema</h5>
+            </div>
+            <div class="card-body">
+              <div id="results" class="result-box mb-3 d-none">
+                <h6 class="fw-bold">Cantidades a enviar:</h6>
+                <ul class="list-unstyled mb-0" id="resultValues"></ul>
+                <small class="text-muted d-block mt-2" id="iterCount"></small>
+              </div>
+
+              <canvas id="distChart" width="400" height="250"></canvas>
+            </div>
+          </div>
+
+          <div class="card shadow-sm">
+            <div class="card-header bg-warning text-dark">
+              <h5 class="mb-0">Interpretación Analítica</h5>
+            </div>
+            <div class="card-body interpretation-box">
+              <ul id="interpretationList" class="mb-0">
+                <li>
+                  Ejecute la simulación para ver la interpretación de los datos
+                  y responder a las preguntas del problema (bloqueos,
+                  estabilidad, zonas afectadas).
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let distChart = null;
+      // Mostrar u ocultar el parámetro Omega dependiendo del método
+      function toggleOmega() {
+        const method = document.getElementById("methodSelect").value;
+        const omegaDiv = document.getElementById("omegaDiv");
+        if (method === "sor") {
+          omegaDiv.classList.remove("d-none");
+        } else {
+          omegaDiv.classList.add("d-none");
+        }
+      }
+
+      function resolverSistema() {
+        // Leer matriz A
+        const A = [
+          [
+            parseFloat(document.getElementById("a11").value),
+            parseFloat(document.getElementById("a12").value),
+            parseFloat(document.getElementById("a13").value),
+          ],
+          [
+            parseFloat(document.getElementById("a21").value),
+            parseFloat(document.getElementById("a22").value),
+            parseFloat(document.getElementById("a23").value),
+          ],
+          [
+            parseFloat(document.getElementById("a31").value),
+            parseFloat(document.getElementById("a32").value),
+            parseFloat(document.getElementById("a33").value),
+          ],
+        ];
+
+        // Leer vector b
+        const b = [
+          parseFloat(document.getElementById("b1").value),
+          parseFloat(document.getElementById("b2").value),
+          parseFloat(document.getElementById("b3").value),
+        ];
+
+        const method = document.getElementById("methodSelect").value;
+        let result;
+        try {
+          if (method === "gauss-seidel")
+            result = gaussSeidel(A, b, 100, 0.0001);
+          else if (method === "jacobi") result = jacobi(A, b, 100, 0.0001);
+          else if (method === "sor") {
+            let omega = parseFloat(document.getElementById("omegaInput").value);
+            result = sorMethod(A, b, omega, 100, 0.0001);
+          } else if (method === "lu") result = luDecomposition(A, b);
+          else if (method === "gradiente")
+            result = conjugateGradient(A, b, 100, 0.0001);
+
+          mostrarResultados(
+            result.x,
+            result.iterations,
+            result.converged,
+            method,
+          );
+        } catch (error) {
+          alert("Error en el cálculo: " + error.message);
+        }
+      }
+      // Método SOR (Successive Over-Relaxation)
+      function sorMethod(A, b, omega, maxIter, tol) {
+        let x = [0, 0, 0];
+        let n = A.length;
+        let iterations = 0;
+        let converged = false;
+
+        for (let k = 0; k < maxIter; k++) {
+          let xOld = [...x];
+          for (let i = 0; i < n; i++) {
+            let sum = b[i];
+            for (let j = 0; j < n; j++) {
+              if (i !== j) sum -= A[i][j] * x[j];
+            }
+            // Diferencia clave con Gauss-Seidel: se aplica el factor omega
+            x[i] = (1 - omega) * xOld[i] + (omega * sum) / A[i][i];
+          }
+
+          let maxDiff = 0;
+          for (let i = 0; i < n; i++)
+            maxDiff = Math.max(maxDiff, Math.abs(x[i] - xOld[i]));
+
+          if (maxDiff < tol) {
+            converged = true;
+            iterations = k + 1;
+            break;
+          }
+          iterations = k + 1;
+        }
+        return { x, iterations, converged };
+      }
+
+      // Factorización LU (Método Directo)
+      function luDecomposition(A, b) {
+        let n = A.length;
+        let L = Array(n)
+          .fill(0)
+          .map(() => Array(n).fill(0));
+        let U = Array(n)
+          .fill(0)
+          .map(() => Array(n).fill(0));
+
+        // Descomposición de Doolittle
+        for (let i = 0; i < n; i++) {
+          for (let k = i; k < n; k++) {
+            let sum = 0;
+            for (let j = 0; j < i; j++) sum += L[i][j] * U[j][k];
+            U[i][k] = A[i][k] - sum;
+          }
+          for (let k = i; k < n; k++) {
+            if (i === k) L[i][i] = 1;
+            else {
+              let sum = 0;
+              for (let j = 0; j < i; j++) sum += L[k][j] * U[j][i];
+              if (U[i][i] === 0)
+                throw new Error(
+                  "La matriz no puede resolverse por LU (división por cero).",
+                );
+              L[k][i] = (A[k][i] - sum) / U[i][i];
+            }
+          }
+        }
+
+        // Resolver Ly = b (Sustitución hacia adelante)
+        let y = Array(n).fill(0);
+        for (let i = 0; i < n; i++) {
+          let sum = 0;
+          for (let j = 0; j < i; j++) sum += L[i][j] * y[j];
+          y[i] = b[i] - sum;
+        }
+
+        // Resolver Ux = y (Sustitución hacia atrás)
+        let x = Array(n).fill(0);
+        for (let i = n - 1; i >= 0; i--) {
+          let sum = 0;
+          for (let j = i + 1; j < n; j++) sum += U[i][j] * x[j];
+          x[i] = (y[i] - sum) / U[i][i];
+        }
+
+        // Al ser método directo, converge por defecto en "1" paso
+        return { x, iterations: 1, converged: true };
+      }
+
+      // Gradiente Conjugado
+      function conjugateGradient(A, b, maxIter, tol) {
+        let n = A.length;
+        let x = [0, 0, 0];
+
+        // Multiplicación Matriz-Vector (Helper)
+        const multiplyMV = (mat, vec) => {
+          let res = Array(n).fill(0);
+          for (let i = 0; i < n; i++) {
+            for (let j = 0; j < n; j++) res[i] += mat[i][j] * vec[j];
+          }
+          return res;
+        };
+
+        // Producto Punto (Helper)
+        const dotProduct = (v1, v2) => {
+          let sum = 0;
+          for (let i = 0; i < n; i++) sum += v1[i] * v2[i];
+          return sum;
+        };
+
+        let Ax = multiplyMV(A, x);
+        let r = [b[0] - Ax[0], b[1] - Ax[1], b[2] - Ax[2]]; // r_0 = b - Ax_0
+        let p = [...r]; // p_0 = r_0
+        let rDotR = dotProduct(r, r);
+
+        let iterations = 0;
+        let converged = false;
+
+        for (let k = 0; k < maxIter; k++) {
+          if (Math.sqrt(rDotR) < tol) {
+            converged = true;
+            break;
+          }
+
+          let Ap = multiplyMV(A, p);
+          let alpha = rDotR / dotProduct(p, Ap);
+
+          for (let i = 0; i < n; i++) x[i] = x[i] + alpha * p[i]; // x_{k+1}
+          for (let i = 0; i < n; i++) r[i] = r[i] - alpha * Ap[i]; // r_{k+1}
+
+          let newRDotR = dotProduct(r, r);
+          let beta = newRDotR / rDotR;
+
+          for (let i = 0; i < n; i++) p[i] = r[i] + beta * p[i]; // p_{k+1}
+
+          rDotR = newRDotR;
+          iterations = k + 1;
+        }
+
+        return { x, iterations, converged };
+      }
+
+      // Método de Gauss-Seidel
+      function gaussSeidel(A, b, maxIter, tol) {
+        let x = [0, 0, 0];
+        let n = A.length;
+        let iterations = 0;
+        let converged = false;
+
+        for (let k = 0; k < maxIter; k++) {
+          let xOld = [...x];
+          for (let i = 0; i < n; i++) {
+            let sum = b[i];
+            for (let j = 0; j < n; j++) {
+              if (i !== j) sum -= A[i][j] * x[j];
+            }
+            x[i] = sum / A[i][i];
+          }
+
+          // Check tolerance
+          let maxDiff = 0;
+          for (let i = 0; i < n; i++) {
+            maxDiff = Math.max(maxDiff, Math.abs(x[i] - xOld[i]));
+          }
+
+          if (maxDiff < tol) {
+            converged = true;
+            iterations = k + 1;
+            break;
+          }
+          iterations = k + 1;
+        }
+        return { x, iterations, converged };
+      }
+
+      // Método de Jacobi
+      function jacobi(A, b, maxIter, tol) {
+        let x = [0, 0, 0];
+        let xNew = [0, 0, 0];
+        let n = A.length;
+        let iterations = 0;
+        let converged = false;
+
+        for (let k = 0; k < maxIter; k++) {
+          for (let i = 0; i < n; i++) {
+            let sum = b[i];
+            for (let j = 0; j < n; j++) {
+              if (i !== j) sum -= A[i][j] * x[j];
+            }
+            xNew[i] = sum / A[i][i];
+          }
+
+          let maxDiff = 0;
+          for (let i = 0; i < n; i++) {
+            maxDiff = Math.max(maxDiff, Math.abs(xNew[i] - x[i]));
+          }
+
+          x = [...xNew];
+
+          if (maxDiff < tol) {
+            converged = true;
+            iterations = k + 1;
+            break;
+          }
+          iterations = k + 1;
+        }
+        return { x, iterations, converged };
+      }
+
+      function mostrarResultados(x, iterations, converged) {
+        const resBox = document.getElementById("results");
+        const resValues = document.getElementById("resultValues");
+        const iterCount = document.getElementById("iterCount");
+        const interpList = document.getElementById("interpretationList");
+
+        resBox.classList.remove("d-none");
+
+        if (!converged) {
+          resValues.innerHTML = `<li class="text-danger">El sistema <strong>no converge</strong>.</li>`;
+          iterCount.innerText = `Límite de iteraciones alcanzado (${iterations}). La matriz probablemente no es diagonalmente dominante.`;
+          actualizarGrafico([0, 0, 0]);
+          interpList.innerHTML = `
+                    <li><strong>¿El sistema es estable?</strong> No. El sistema divergió, lo que indica que los cambios realizados (como un bloqueo masivo o aumento desproporcionado de costos) hacen que la red de abastecimiento sea matemáticamente inestable y colapse.</li>
+                    <li><strong>¿Qué pasa si una ruta se bloquea?</strong> Si intentaste simular un bloqueo (aumentando mucho un valor fuera de la diagonal), el modelo muestra que el sistema logístico es altamente sensible y no puede satisfacer la demanda.</li>
+                `;
+          return;
+        }
+
+        // Redondeamos para visualización
+        let xN = x[0].toFixed(2);
+        let xC = x[1].toFixed(2);
+        let xS = x[2].toFixed(2);
+
+        resValues.innerHTML = `
+                <li><strong>x₁ (Zona Norte):</strong> ${xN} unidades</li>
+                <li><strong>x₂ (Zona Centro):</strong> ${xC} unidades</li>
+                <li><strong>x₃ (Zona Sur):</strong> ${xS} unidades</li>
+            `;
+        iterCount.innerText = `Convergencia alcanzada en ${iterations} iteraciones.`;
+
+        actualizarGrafico([xN, xC, xS]);
+        generarInterpretacion(parseFloat(xN), parseFloat(xC), parseFloat(xS));
+      }
+
+      function actualizarGrafico(data) {
+        const ctx = document.getElementById("distChart").getContext("2d");
+
+        if (distChart) {
+          distChart.destroy();
+        }
+
+        distChart = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: ["Zona Norte (x₁)", "Zona Centro (x₂)", "Zona Sur (x₃)"],
+            datasets: [
+              {
+                label: "Unidades Abastecidas",
+                data: data,
+                backgroundColor: [
+                  "rgba(54, 162, 235, 0.6)",
+                  "rgba(255, 206, 86, 0.6)",
+                  "rgba(75, 192, 192, 0.6)",
+                ],
+                borderColor: [
+                  "rgba(54, 162, 235, 1)",
+                  "rgba(255, 206, 86, 1)",
+                  "rgba(75, 192, 192, 1)",
+                ],
+                borderWidth: 1,
+              },
+            ],
+          },
+          options: {
+            scales: {
+              y: { beginAtZero: true },
+            },
+          },
+        });
+      }
+
+      function generarInterpretacion(x1, x2, x3) {
+        const interpList = document.getElementById("interpretationList");
+        let html = "";
+
+        // ¿Cuánto debe enviarse a cada zona?
+        html += `<li><strong>¿Cuánto debe enviarse a cada zona?</strong> La solución óptima actual es distribuir ${x1} a la zona Norte, ${x2} a la Centro y ${x3} a la Sur para equilibrar costos, capacidad y tiempo.</li>`;
+
+        // Encontrar la zona menos abastecida (afectada)
+        let min = Math.min(x1, x2, x3);
+        let zonaAfectada = min === x1 ? "Norte" : min === x2 ? "Centro" : "Sur";
+
+        if (min < 0) {
+          html += `<li><strong>Alerta de Sistema:</strong> Una de las variables es negativa. Físicamente es imposible enviar una cantidad negativa. Esto significa que los recursos (constantes) no son suficientes para los requerimientos actuales y hay un déficit grave en la Zona ${zonaAfectada}.</li>`;
+        } else {
+          html += `<li><strong>¿Qué zona queda más afectada?</strong> Actualmente, la Zona ${zonaAfectada} es la que recibe la menor cantidad de abastecimiento (${min} unidades).</li>`;
+        }
+
+        // Sensibilidad
+        html += `<li><strong>¿El sistema es estable o sensible a pequeños cambios?</strong> Como el sistema iterativo convergió exitosamente, la red en su estado actual es estable. Si modificas ligeramente un valor (ej. aumentas el presupuesto <em>b₁</em> a 150) podrás ver que <em>la solución no cambia radicalmente, sino que se ajusta</em>.</li>`;
+
+        // Simulación de bloqueos (Instrucción al usuario)
+        html += `<li><strong>¿Qué pasa si una ruta se bloquea?</strong> Para simular esto, cambia el costo o tiempo de una ruta cruzada (ej. cambia el <strong>2</strong> por <strong>20</strong> en Costos-x₂). Verás que la cantidad asignada a esa zona cae drásticamente.</li>`;
+
+        interpList.innerHTML = html;
+      }
+    </script>
+  </body>
+</html>

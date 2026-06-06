@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 3: Curva Continua de Precios</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .result-box { background-color: #f8f9fa; border-left: 4px solid #0d6efd; padding: 15px; }
+        .interpretation-box { background-color: #e9ecef; border-left: 4px solid #ffc107; padding: 15px; }
+        .data-input { width: 80px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">Simulador Numérico</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo1.html">Módulo 1</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo2.html">Módulo 2</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="modulo3.html">Módulo 3</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo4.html">Módulo 4</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo5.html">Módulo 5</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <h1 class="mb-3">Escenario C: Desabastecimiento y curva de precios</h1>
+        <p class="lead">Análisis de la variación de precios de productos básicos utilizando métodos de <strong>Interpolación</strong> para datos dispersos.</p>
+
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Interpolación Numérica</h5>
+            </div>
+            <div class="card-body">
+                <p>En situaciones de crisis, los datos de mercado no siempre están disponibles todos los días. La interpolación permite construir una curva continua para estimar valores intermedios.</p>
+                <ul>
+                    <li><strong>Lagrange:</strong> Construye un polinomio único que pasa por todos los puntos. Puede sufrir oscilaciones severas en los extremos (Fenómeno de Runge).</li>
+                    <li><strong>Newton:</strong> Utiliza diferencias divididas, siendo matemáticamente equivalente a Lagrange pero más eficiente al agregar nuevos puntos.</li>
+                    <li><strong>Splines Cúbicos:</strong> Conecta los puntos utilizando polinomios de grado 3 por tramos, asegurando que la curva y sus derivadas sean suaves. Es el método más estable.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Datos Dispersos y Estimación</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="interpolationForm">
+                            <h6 class="mb-3 border-bottom pb-2">Tabla de Precios (Ej. Papa)</h6>
+                            <div class="d-flex justify-content-between fw-bold mb-2">
+                                <span>Día (X)</span>
+                                <span>Precio Bs (Y)</span>
+                            </div>
+                            <div id="dataPoints">
+                                <div class="d-flex justify-content-between mb-2 point-row">
+                                    <input type="number" class="form-control data-input x-val" value="1" required>
+                                    <input type="number" class="form-control data-input y-val" value="8" required>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 point-row">
+                                    <input type="number" class="form-control data-input x-val" value="5" required>
+                                    <input type="number" class="form-control data-input y-val" value="10" required>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 point-row">
+                                    <input type="number" class="form-control data-input x-val" value="10" required>
+                                    <input type="number" class="form-control data-input y-val" value="13" required>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 point-row">
+                                    <input type="number" class="form-control data-input x-val" value="15" required>
+                                    <input type="number" class="form-control data-input y-val" value="16" required>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 point-row">
+                                    <input type="number" class="form-control data-input x-val" value="20" required>
+                                    <input type="number" class="form-control data-input y-val" value="19" required>
+                                </div>
+                                <div class="d-flex justify-content-between mb-2 point-row">
+                                    <input type="number" class="form-control data-input x-val" value="30" required>
+                                    <input type="number" class="form-control data-input y-val" value="22" required>
+                                </div>
+                            </div>
+                            
+                            <hr>
+                            <h6 class="mb-3">Configuración de Simulación</h6>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold text-success">Día a estimar (sin dato):</label>
+                                <input type="number" id="dayToEstimate" class="form-control border-success" value="12" step="0.1" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Método de Interpolación:</label>
+                                <select class="form-select" id="methodSelect">
+                                    <option value="spline">Splines Cúbicos (Recomendado)</option>
+                                    <option value="lagrange">Polinomio de Lagrange</option>
+                                    <option value="newton">Polinomio de Newton</option>
+                                </select>
+                            </div>
+
+                            <button type="button" class="btn btn-primary w-100" onclick="ejecutarInterpolacion()">Generar Curva y Estimar</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">Curva de Precios Interpolada</h5>
+                    </div>
+                    <div class="card-body">
+                        <div id="estimateResult" class="result-box mb-3 d-none">
+                            </div>
+                        <canvas id="priceChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0">Conclusiones y Respuestas</h5>
+                    </div>
+                    <div class="card-body interpretation-box">
+                        <ul id="interpretationList" class="mb-0">
+                            <li>Ejecute la simulación para interpretar los datos de inflación y escasez.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let priceChart = null;
+
+        function ejecutarInterpolacion() {
+            // Recopilar datos de la tabla
+            const xInputs = document.querySelectorAll('.x-val');
+            const yInputs = document.querySelectorAll('.y-val');
+            
+            let points = [];
+            for(let i=0; i<xInputs.length; i++) {
+                points.push({ x: parseFloat(xInputs[i].value), y: parseFloat(yInputs[i].value) });
+            }
+            
+            // Ordenar puntos por X (requisito para splines y buena práctica)
+            points.sort((a, b) => a.x - b.x);
+            
+            const X = points.map(p => p.x);
+            const Y = points.map(p => p.y);
+            
+            const dayToEstimate = parseFloat(document.getElementById('dayToEstimate').value);
+            const method = document.getElementById('methodSelect').value;
+
+            // Generar curva suave (100 puntos)
+            const minX = Math.min(...X);
+            const maxX = Math.max(...X);
+            let curveX = [];
+            let curveY = [];
+            let step = (maxX - minX) / 100;
+            
+            // Funciones de evaluación
+            let evalFunc;
+            if (method === 'lagrange') {
+                evalFunc = (x) => evaluateLagrange(X, Y, x);
+            } else if (method === 'newton') {
+                const coef = getNewtonCoefficients(X, Y);
+                evalFunc = (x) => evaluateNewton(X, coef, x);
+            } else if (method === 'spline') {
+                const splines = getNaturalCubicSplines(X, Y);
+                evalFunc = (x) => evaluateSpline(X, splines, x);
+            }
+
+            for(let x = minX; x <= maxX; x += step) {
+                curveX.push(x.toFixed(2));
+                curveY.push(evalFunc(x));
+            }
+
+            // Estimar valor pedido
+            const estimatedPrice = evalFunc(dayToEstimate);
+
+            // Mostrar resultados
+            mostrarResultados(estimatedPrice, dayToEstimate);
+            actualizarGrafico(X, Y, curveX, curveY, dayToEstimate, estimatedPrice, method);
+            generarConclusiones(X, Y, dayToEstimate, estimatedPrice, method);
+        }
+
+        // --- MÉTODOS NUMÉRICOS ---
+
+        // 1. Interpolación de Lagrange
+        function evaluateLagrange(X, Y, xEval) {
+            let result = 0;
+            for (let i = 0; i < X.length; i++) {
+                let term = Y[i];
+                for (let j = 0; j < X.length; j++) {
+                    if (i !== j) {
+                        term = term * (xEval - X[j]) / (X[i] - X[j]);
+                    }
+                }
+                result += term;
+            }
+            return result;
+        }
+
+        // 2. Interpolación de Newton (Diferencias Divididas)
+        function getNewtonCoefficients(X, Y) {
+            let n = X.length;
+            let coef = [...Y];
+            for (let j = 1; j < n; j++) {
+                for (let i = n - 1; i >= j; i--) {
+                    coef[i] = (coef[i] - coef[i - 1]) / (X[i] - X[i - j]);
+                }
+            }
+            return coef;
+        }
+
+        function evaluateNewton(X, coef, xEval) {
+            let n = coef.length;
+            let result = coef[n - 1];
+            for (let i = n - 2; i >= 0; i--) {
+                result = result * (xEval - X[i]) + coef[i];
+            }
+            return result;
+        }
+
+        // 3. Splines Cúbicos Naturales
+        function getNaturalCubicSplines(X, Y) {
+            let n = X.length - 1;
+            let a = [...Y];
+            let b = Array(n).fill(0);
+            let d = Array(n).fill(0);
+            let h = Array(n).fill(0);
+            let alpha = Array(n).fill(0);
+            let c = Array(n + 1).fill(0);
+            let l = Array(n + 1).fill(1);
+            let mu = Array(n + 1).fill(0);
+            let z = Array(n + 1).fill(0);
+
+            for (let i = 0; i < n; i++) h[i] = X[i + 1] - X[i];
+            for (let i = 1; i < n; i++) {
+                alpha[i] = (3 / h[i]) * (a[i + 1] - a[i]) - (3 / h[i - 1]) * (a[i] - a[i - 1]);
+            }
+
+            for (let i = 1; i < n; i++) {
+                l[i] = 2 * (X[i + 1] - X[i - 1]) - h[i - 1] * mu[i - 1];
+                mu[i] = h[i] / l[i];
+                z[i] = (alpha[i] - h[i - 1] * z[i - 1]) / l[i];
+            }
+
+            for (let j = n - 1; j >= 0; j--) {
+                c[j] = z[j] - mu[j] * c[j + 1];
+                b[j] = (a[j + 1] - a[j]) / h[j] - h[j] * (c[j + 1] + 2 * c[j]) / 3;
+                d[j] = (c[j + 1] - c[j]) / (3 * h[j]);
+            }
+
+            let splines = [];
+            for (let i = 0; i < n; i++) {
+                splines.push({ a: a[i], b: b[i], c: c[i], d: d[i], x: X[i] });
+            }
+            return splines;
+        }
+
+        function evaluateSpline(X, splines, xEval) {
+            let n = splines.length;
+            let i = 0;
+            // Encontrar el intervalo correcto
+            for (; i < n - 1; i++) {
+                if (xEval >= X[i] && xEval <= X[i + 1]) break;
+            }
+            let dx = xEval - splines[i].x;
+            return splines[i].a + splines[i].b * dx + splines[i].c * Math.pow(dx, 2) + splines[i].d * Math.pow(dx, 3);
+        }
+
+        // --- ACTUALIZACIÓN DE INTERFAZ ---
+
+        function mostrarResultados(price, day) {
+            const resBox = document.getElementById('estimateResult');
+            resBox.classList.remove('d-none');
+            resBox.innerHTML = `<h5 class="mb-0">Estimación: El precio aproximado para el <strong>Día ${day}</strong> es de <strong>${price.toFixed(2)} Bs</strong>.</h5>`;
+        }
+
+        function actualizarGrafico(X, Y, curveX, curveY, estDay, estPrice, method) {
+            const ctx = document.getElementById('priceChart').getContext('2d');
+            if (priceChart) priceChart.destroy();
+
+            // Puntos originales (Scatter)
+            const scatterData = X.map((x, i) => ({ x: x, y: Y[i] }));
+            
+            // Punto estimado
+            const estPoint = [{ x: estDay, y: estPrice }];
+
+            let methodName = method === 'spline' ? 'Splines Cúbicos' : (method === 'lagrange' ? 'Lagrange' : 'Newton');
+
+            priceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: curveX,
+                    datasets: [
+                        {
+                            label: `Curva Interpolada (${methodName})`,
+                            data: curveY,
+                            borderColor: 'rgba(54, 162, 235, 1)',
+                            borderWidth: 2,
+                            pointRadius: 0, // Ocultar puntos de la curva
+                            fill: false,
+                            tension: 0
+                        },
+                        {
+                            type: 'scatter',
+                            label: 'Datos Registrados',
+                            data: scatterData,
+                            backgroundColor: 'rgba(255, 99, 132, 1)',
+                            pointRadius: 6,
+                            pointHoverRadius: 8
+                        },
+                        {
+                            type: 'scatter',
+                            label: 'Día Estimado',
+                            data: estPoint,
+                            backgroundColor: 'rgba(40, 167, 69, 1)',
+                            pointStyle: 'triangle',
+                            pointRadius: 8,
+                            pointHoverRadius: 10
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { 
+                            type: 'linear',
+                            title: { display: true, text: 'Tiempo (Días)' }
+                        },
+                        y: { 
+                            title: { display: true, text: 'Precio (Bs)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function generarConclusiones(X, Y, estDay, estPrice, method) {
+            const list = document.getElementById('interpretationList');
+            let html = "";
+            
+            let methodName = method === 'spline' ? 'Splines Cúbicos' : (method === 'lagrange' ? 'Lagrange' : 'Newton');
+
+            // 1. ¿Cuál sería el precio aproximado en un día sin dato?
+            html += `<li><strong>¿Cuál sería el precio aproximado en un día sin dato?</strong> Para el día ${estDay}, la interpolación por ${methodName} estima un precio de <strong>${estPrice.toFixed(2)} Bs</strong>.</li>`;
+
+            // 2. ¿Cómo se comporta la curva de precios durante el mes?
+            let isIncreasing = true;
+            for(let i=1; i<Y.length; i++) {
+                if(Y[i] < Y[i-1]) isIncreasing = false;
+            }
+            if(isIncreasing) {
+                html += `<li><strong>¿Cómo se comporta la curva?</strong> Los datos muestran una tendencia <strong>monótona creciente</strong>. Esto indica una especulación sostenida o una escasez progresiva que no ha sido resuelta.</li>`;
+            } else {
+                html += `<li><strong>¿Cómo se comporta la curva?</strong> La curva presenta fluctuaciones (subidas y bajadas), lo que indica alta volatilidad en el mercado debido a inestabilidad logística.</li>`;
+            }
+
+            // 3. ¿Qué producto tuvo mayor incremento? (Se analiza el actual)
+            let increase = ((Y[Y.length-1] - Y[0]) / Y[0]) * 100;
+            html += `<li><strong>¿Qué producto tuvo mayor incremento?</strong> Analizando los datos de este producto, ha sufrido una inflación del <strong>${increase.toFixed(2)}%</strong> desde el día ${X[0]} al día ${X[X.length-1]}. En un sistema completo, este valor se compararía contra los demás productos de la canasta básica.</li>`;
+
+            // 4. ¿Qué tan confiable es la interpolación?
+            if (method === 'lagrange' || method === 'newton') {
+                html += `<li><strong>¿Qué tan confiable es la interpolación actual?</strong> Está utilizando <em>${methodName}</em>, un polinomio global de grado ${X.length - 1}. Si hay muchos datos, la curva puede oscilar violentamente entre los puntos (Fenómeno de Runge), haciendo que las estimaciones pierdan confiabilidad.</li>`;
+            } else {
+                html += `<li><strong>¿Qué tan confiable es la interpolación actual?</strong> Está utilizando <em>Splines Cúbicos</em>. Es altamente confiable para estos casos económicos porque une los puntos mediante curvas suaves, evitando oscilaciones matemáticas irreales.</li>`;
+            }
+
+            // 5. ¿Qué pasa si los datos son muy dispersos?
+            html += `<li><strong>¿Qué pasa si los datos son muy dispersos?</strong> Si hay grandes huecos de tiempo entre un dato y otro (por ejemplo, del día 1 al 15), el margen de error de cualquier método numérico crece exponencialmente en esa ventana.</li>`;
+
+            list.innerHTML = html;
+        }
+
+        // Simular al cargar con valores por defecto
+        window.onload = ejecutarInterpolacion;
+    </script>
+</body>
+</html>

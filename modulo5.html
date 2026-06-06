@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 5: Umbrales Críticos</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .result-box { background-color: #f8f9fa; border-left: 4px solid #0d6efd; padding: 15px; }
+        .interpretation-box { background-color: #e9ecef; border-left: 4px solid #fd7e14; padding: 15px; }
+        .table-container { max-height: 350px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">Simulador Numérico</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo1.html">Módulo 1</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo2.html">Módulo 2</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo3.html">Módulo 3</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo4.html">Módulo 4</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="modulo5.html">Módulo 5</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <h1 class="mb-3">Escenario E: Umbrales críticos de abastecimiento</h1>
+        <p class="lead">Cálculo del punto crítico donde el costo acumulado colapsa la economía familiar utilizando <strong>Raíces de Ecuaciones No Lineales</strong>.</p>
+
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Función No Lineal y Métodos de Resolución</h5>
+            </div>
+            <div class="card-body">
+                <p>Se evalúa la función <strong>f(t) = Costo(t) - Presupuesto Límite = 0</strong>. Buscamos el día exacto <em>t</em> donde esta función cruza el eje horizontal (la raíz).</p>
+                <ul>
+                    <li><strong>Bisección:</strong> Método cerrado y robusto. Divide el intervalo a la mitad iterativamente. Convergencia lenta (Lineal).</li>
+                    <li><strong>Newton-Raphson:</strong> Método abierto que usa derivadas. Muy rápido (Convergencia Cuadrática), pero sensible a la condición inicial.</li>
+                    <li><strong>Secante:</strong> Método abierto que aproxima la derivada usando dos puntos iniciales. Convergencia Superlineal.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Parámetros y Métodos</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="rootForm">
+                            <h6 class="mb-3 border-bottom pb-2">Modelo Económico</h6>
+                            <div class="mb-2">
+                                <label class="form-label fw-bold">Presupuesto Límite (I_max):</label>
+                                <input type="number" id="iMax" class="form-control" value="2000" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label fw-bold">Costo Inicial (C₀):</label>
+                                <input type="number" id="c0" class="form-control" value="150" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Tasa de Inflación diaria (r):</label>
+                                <input type="number" id="rate" class="form-control" value="0.15" step="0.01" required>
+                                <small class="text-muted">Ej: 0.15 = 15% de aumento diario.</small>
+                            </div>
+                            
+                            <hr>
+                            <h6 class="mb-3 border-bottom pb-2">Configuración Numérica</h6>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Método a utilizar:</label>
+                                <select class="form-select" id="methodSelect" onchange="toggleInputs()">
+                                    <option value="newton">Newton-Raphson</option>
+                                    <option value="biseccion">Bisección</option>
+                                    <option value="secante">Secante</option>
+                                </select>
+                            </div>
+
+                            <div id="inputsBiseccion" class="d-none">
+                                <div class="row mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label">Día Inicial (a):</label>
+                                        <input type="number" id="valA" class="form-control" value="0">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">Día Final (b):</label>
+                                        <input type="number" id="valB" class="form-control" value="30">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="inputsNewton">
+                                <div class="mb-2">
+                                    <label class="form-label">Aproximación Inicial (x₀):</label>
+                                    <input type="number" id="valX0" class="form-control" value="10">
+                                </div>
+                            </div>
+
+                            <div id="inputsSecante" class="d-none">
+                                <div class="row mb-2">
+                                    <div class="col-6">
+                                        <label class="form-label">Valor (x₀):</label>
+                                        <input type="number" id="secX0" class="form-control" value="0">
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label">Valor (x₁):</label>
+                                        <input type="number" id="secX1" class="form-control" value="30">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row mb-3 mt-3">
+                                <div class="col-6">
+                                    <label class="form-label">Tolerancia:</label>
+                                    <input type="number" id="tol" class="form-control" value="0.0001" step="0.0001">
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Iteraciones max:</label>
+                                    <input type="number" id="maxIter" class="form-control" value="50">
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-primary w-100" onclick="ejecutarCalculo()">Encontrar Umbral Crítico</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div id="resultBanner" class="alert alert-success d-none shadow-sm" role="alert">
+                    <h4 class="alert-heading mb-1" id="rootResult">Raíz encontrada: --</h4>
+                    <p class="mb-0" id="iterResult">Iteraciones: -- | Orden de convergencia estimado: --</p>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">Gráfico de la Función f(t)</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="rootChart" width="400" height="150"></canvas>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0">Tabla de Iteraciones</h5>
+                    </div>
+                    <div class="card-body p-0 table-container">
+                        <table class="table table-striped text-center mb-0">
+                            <thead class="table-dark sticky-top">
+                                <tr>
+                                    <th>Iteración</th>
+                                    <th>x (Día aproximado)</th>
+                                    <th>f(x)</th>
+                                    <th>Error Relativo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="iterTableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header" style="background-color: #fd7e14; color: white;">
+                        <h5 class="mb-0">Conclusión del Modelo</h5>
+                    </div>
+                    <div class="card-body interpretation-box">
+                        <p id="conclusionText" class="mb-0">Ejecute la simulación para analizar la estabilidad y el orden de convergencia.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let rootChart = null;
+
+        // Cambiar inputs según método
+        function toggleInputs() {
+            const method = document.getElementById('methodSelect').value;
+            document.getElementById('inputsBiseccion').classList.add('d-none');
+            document.getElementById('inputsNewton').classList.add('d-none');
+            document.getElementById('inputsSecante').classList.add('d-none');
+
+            if (method === 'biseccion') document.getElementById('inputsBiseccion').classList.remove('d-none');
+            else if (method === 'newton') document.getElementById('inputsNewton').classList.remove('d-none');
+            else if (method === 'secante') document.getElementById('inputsSecante').classList.remove('d-none');
+        }
+
+        function ejecutarCalculo() {
+            const Imax = parseFloat(document.getElementById('iMax').value);
+            const C0 = parseFloat(document.getElementById('c0').value);
+            const r = parseFloat(document.getElementById('rate').value);
+            const method = document.getElementById('methodSelect').value;
+            const tol = parseFloat(document.getElementById('tol').value);
+            const maxIter = parseInt(document.getElementById('maxIter').value);
+
+            // Funciones
+            const f = (t) => C0 * Math.exp(r * t) - Imax;
+            const df = (t) => C0 * r * Math.exp(r * t); // Derivada para Newton
+
+            let iterations = [];
+            let root = null;
+            let finalIter = 0;
+            let converged = false;
+
+            try {
+                if (method === 'biseccion') {
+                    let a = parseFloat(document.getElementById('valA').value);
+                    let b = parseFloat(document.getElementById('valB').value);
+                    
+                    if (f(a) * f(b) >= 0) {
+                        alert("El intervalo [a,b] no contiene una raíz (f(a) y f(b) deben tener signos opuestos).");
+                        return;
+                    }
+
+                    let prevC = a;
+                    for (let i = 1; i <= maxIter; i++) {
+                        let c = (a + b) / 2;
+                        let error = Math.abs((c - prevC) / c);
+                        
+                        iterations.push({ iter: i, x: c, fx: f(c), err: i === 1 ? '-' : error.toFixed(6) });
+                        
+                        if (Math.abs(f(c)) < tol || error < tol) {
+                            root = c;
+                            finalIter = i;
+                            converged = true;
+                            break;
+                        }
+                        
+                        if (f(a) * f(c) < 0) b = c;
+                        else a = c;
+                        
+                        prevC = c;
+                        finalIter = i;
+                    }
+                    if(!converged) root = prevC;
+
+                } else if (method === 'newton') {
+                    let x = parseFloat(document.getElementById('valX0').value);
+                    
+                    for (let i = 1; i <= maxIter; i++) {
+                        let fx = f(x);
+                        let dfx = df(x);
+                        
+                        if (dfx === 0) throw new Error("Derivada cero encontrada.");
+                        
+                        let xNext = x - fx / dfx;
+                        let error = Math.abs((xNext - x) / xNext);
+                        
+                        iterations.push({ iter: i, x: xNext, fx: f(xNext), err: error.toFixed(6) });
+                        
+                        if (error < tol || Math.abs(f(xNext)) < tol) {
+                            root = xNext;
+                            finalIter = i;
+                            converged = true;
+                            break;
+                        }
+                        x = xNext;
+                        finalIter = i;
+                    }
+                    if(!converged) root = x;
+
+                } else if (method === 'secante') {
+                    let x0 = parseFloat(document.getElementById('secX0').value);
+                    let x1 = parseFloat(document.getElementById('secX1').value);
+                    
+                    for (let i = 1; i <= maxIter; i++) {
+                        let fx0 = f(x0);
+                        let fx1 = f(x1);
+                        
+                        if (fx1 - fx0 === 0) throw new Error("División por cero en la secante.");
+                        
+                        let xNext = x1 - fx1 * (x1 - x0) / (fx1 - fx0);
+                        let error = Math.abs((xNext - x1) / xNext);
+                        
+                        iterations.push({ iter: i, x: xNext, fx: f(xNext), err: error.toFixed(6) });
+                        
+                        if (error < tol || Math.abs(f(xNext)) < tol) {
+                            root = xNext;
+                            finalIter = i;
+                            converged = true;
+                            break;
+                        }
+                        x0 = x1;
+                        x1 = xNext;
+                        finalIter = i;
+                    }
+                    if(!converged) root = x1;
+                }
+
+                mostrarResultados(root, finalIter, converged, iterations, method, f);
+            } catch (error) {
+                alert("Error en el cálculo: " + error.message);
+            }
+        }
+
+        function mostrarResultados(root, numIter, converged, iterData, method, fFunc) {
+            // Actualizar Banner
+            const banner = document.getElementById('resultBanner');
+            banner.classList.remove('d-none');
+            banner.classList.remove('alert-success', 'alert-danger');
+            
+            let orden = method === 'biseccion' ? 'Lineal (O(1))' : (method === 'newton' ? 'Cuadrática (O(2))' : 'Superlineal (O(1.618))');
+            
+            if (converged) {
+                banner.classList.add('alert-success');
+                document.getElementById('rootResult').innerText = `Punto Crítico Encontrado: Día ${root.toFixed(2)}`;
+            } else {
+                banner.classList.add('alert-danger');
+                document.getElementById('rootResult').innerText = `No convergió tras ${numIter} iteraciones. Último valor: ${root.toFixed(2)}`;
+            }
+            
+            document.getElementById('iterResult').innerText = `Iteraciones: ${numIter} | Orden de convergencia estimado: ${orden}`;
+
+            // Actualizar Tabla
+            const tbody = document.getElementById('iterTableBody');
+            tbody.innerHTML = '';
+            iterData.forEach(row => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${row.iter}</td>
+                        <td>${row.x.toFixed(5)}</td>
+                        <td>${row.fx.toFixed(5)}</td>
+                        <td>${row.err}</td>
+                    </tr>
+                `;
+            });
+
+            // Generar Datos para el Gráfico
+            let startX = Math.max(0, root - 10);
+            let endX = root + 10;
+            let chartX = [];
+            let chartY = [];
+            let step = (endX - startX) / 50;
+
+            for (let x = startX; x <= endX; x += step) {
+                chartX.push(x.toFixed(1));
+                chartY.push(fFunc(x));
+            }
+
+            actualizarGrafico(chartX, chartY, root, 0);
+            generarConclusion(method, root, numIter, orden);
+        }
+
+        function actualizarGrafico(X, Y, rootX, rootY) {
+            const ctx = document.getElementById('rootChart').getContext('2d');
+            if (rootChart) rootChart.destroy();
+
+            // Línea de Cero
+            const zeroLine = Array(X.length).fill(0);
+
+            rootChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: X,
+                    datasets: [
+                        {
+                            label: 'f(t) = Costo Acumulado - Ingreso Mínimo',
+                            data: Y,
+                            borderColor: 'rgba(13, 110, 253, 1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.1
+                        },
+                        {
+                            label: 'Eje de equilibrio (f(t) = 0)',
+                            data: zeroLine,
+                            borderColor: 'rgba(0, 0, 0, 0.5)',
+                            borderWidth: 1,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false
+                        },
+                        {
+                            type: 'scatter',
+                            label: 'Umbral Crítico (Raíz)',
+                            data: [{ x: rootX.toFixed(1), y: 0 }],
+                            backgroundColor: 'rgba(220, 53, 69, 1)',
+                            pointRadius: 8,
+                            pointHoverRadius: 10
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { title: { display: true, text: 'Tiempo (Días)' } },
+                        y: { title: { display: true, text: 'Diferencia (Bs)' } }
+                    }
+                }
+            });
+        }
+
+        function generarConclusion(method, root, numIter, orden) {
+            const text = document.getElementById('conclusionText');
+            let nombreMetodo = method === 'biseccion' ? 'Bisección' : (method === 'newton' ? 'Newton-Raphson' : 'Secante');
+            
+            let html = `<strong>Interpretación Física:</strong> El modelo advierte que en el <strong>día ${root.toFixed(2)}</strong>, el costo de los suministros igualará y empezará a superar el presupuesto límite familiar. Este es el umbral crítico donde el modelo social cambia de estabilidad a un escenario de crisis masificada (Escenario E).<br><br>`;
+            
+            html += `<strong>Análisis Numérico:</strong> Usando el método de <strong>${nombreMetodo}</strong>, el sistema requirió <strong>${numIter} iteraciones</strong> para converger. <br>`;
+            
+            if (method === 'biseccion') {
+                html += `La robustez de la bisección garantiza encontrar la raíz siempre que el intervalo inicial la contenga, pero su <em>convergencia es lenta (${orden})</em>, como se observa en la tabla de errores donde el error disminuye a la mitad en cada paso.`;
+            } else if (method === 'newton') {
+                html += `El método demostró una <em>velocidad de convergencia sumamente rápida (${orden})</em>, reduciendo el error drásticamente en los últimos pasos. Sin embargo, es altamente sensible a la condición inicial (x₀); un valor muy lejano podría causar que la derivada plana dispare el punto al infinito.`;
+            } else {
+                html += `El método alcanzó una <em>convergencia ${orden}</em>, logrando un balance perfecto: es más rápido que la bisección y, a diferencia de Newton, no requiere calcular analíticamente la derivada, lo que lo hace ideal para modelos de costos complejos.`;
+            }
+
+            text.innerHTML = html;
+        }
+
+        // Ejecutar simulación inicial
+        window.onload = ejecutarCalculo;
+    </script>
+</body>
+</html>

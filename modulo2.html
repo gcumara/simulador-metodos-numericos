@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 2: Reservas de Carburantes</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        .result-box { background-color: #f8f9fa; border-left: 4px solid #0d6efd; padding: 15px; }
+        .interpretation-box { background-color: #e9ecef; border-left: 4px solid #dc3545; padding: 15px; }
+        .table-container { max-height: 300px; overflow-y: auto; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="index.html">Simulador Numérico</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Inicio</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo1.html">Módulo 1</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="modulo2.html">Módulo 2</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo3.html">Módulo 3</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo4.html">Módulo 4</a></li>
+                    <li class="nav-item"><a class="nav-link" href="modulo5.html">Módulo 5</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container my-5">
+        <h1 class="mb-3">Escenario B: Vaciado crítico de reservas</h1>
+        <p class="lead">Simulación de la disminución de reservas de carburantes frente a un aumento de demanda por pánico, utilizando <strong>Ecuaciones Diferenciales Ordinarias (EDO)</strong>.</p>
+
+        <div class="card mb-4 shadow-sm">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0">Modelo Matemático: R'(t) = Entrada - Consumo(t)</h5>
+            </div>
+            <div class="card-body">
+                <p>Se evalúa la tasa de cambio de la reserva <strong>R(t)</strong>. El consumo aumenta diariamente simulando pánico o compras irregulares.</p>
+                <ul>
+                    <li><strong>Método de Euler:</strong> Aproximación básica usando la pendiente inicial.</li>
+                    <li><strong>Método de Heun:</strong> Método predictor-corrector que mejora a Euler promediando pendientes.</li>
+                    <li><strong>Runge-Kutta 4 (RK4):</strong> Método altamente preciso que evalúa cuatro puntos por intervalo.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Parámetros del Sistema</h5>
+                    </div>
+                    <div class="card-body">
+                        <form id="reserveForm">
+                            <div class="mb-2">
+                                <label class="form-label fw-bold">Reserva Inicial (R₀) [Litros]:</label>
+                                <input type="number" id="r0" class="form-control" value="50000" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label fw-bold">Nivel Crítico [Litros]:</label>
+                                <input type="number" id="rCrit" class="form-control" value="10000" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label fw-bold">Abastecimiento diario (Entrada):</label>
+                                <input type="number" id="inflow" class="form-control" value="2000" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label fw-bold">Consumo Base Diario:</label>
+                                <input type="number" id="baseCons" class="form-control" value="2500" required>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label fw-bold">Aumento por Pánico (Litros/día):</label>
+                                <input type="number" id="panicFactor" class="form-control" value="150" title="Cuánto aumenta el consumo cada día" required>
+                            </div>
+                            <hr>
+                            <div class="row mb-2">
+                                <div class="col-6">
+                                    <label class="form-label">Días a simular:</label>
+                                    <input type="number" id="tMax" class="form-control" value="30" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label">Paso (h):</label>
+                                    <input type="number" id="hStep" class="form-control" value="1" step="0.1" required>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Método Numérico:</label>
+                                <select class="form-select" id="methodSelect">
+                                    <option value="euler">Euler</option>
+                                    <option value="heun">Heun</option>
+                                    <option value="rk4">Runge-Kutta 4 (RK4)</option>
+                                </select>
+                            </div>
+
+                            <button type="button" class="btn btn-primary w-100" onclick="simularReservas()">Ejecutar Simulación</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8">
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0">Evolución de las Reservas</h5>
+                    </div>
+                    <div class="card-body">
+                        <canvas id="reserveChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-danger text-white">
+                        <h5 class="mb-0">Conclusión del Escenario</h5>
+                    </div>
+                    <div class="card-body interpretation-box">
+                        <ul id="conclusionsList" class="mb-0">
+                            <li>Ejecute la simulación para analizar el comportamiento de las reservas.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card shadow-sm mb-5">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0">Tabla de Valores por Tiempo</h5>
+                    </div>
+                    <div class="card-body p-0 table-container">
+                        <table class="table table-striped table-hover mb-0 text-center">
+                            <thead class="table-dark sticky-top">
+                                <tr>
+                                    <th>Día (t)</th>
+                                    <th>Reserva R(t) [Litros]</th>
+                                    <th>Consumo en ese día</th>
+                                    <th>Estado</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let reserveChart = null;
+
+        function simularReservas() {
+            // Obtener parámetros
+            const R0 = parseFloat(document.getElementById('r0').value);
+            const RCrit = parseFloat(document.getElementById('rCrit').value);
+            const E = parseFloat(document.getElementById('inflow').value);
+            const C0 = parseFloat(document.getElementById('baseCons').value);
+            const k = parseFloat(document.getElementById('panicFactor').value);
+            const tMax = parseFloat(document.getElementById('tMax').value);
+            const h = parseFloat(document.getElementById('hStep').value);
+            const method = document.getElementById('methodSelect').value;
+
+            // Función EDO: R'(t) = E - (C0 + k*t)
+            const f = (t, R) => E - (C0 + k * t);
+            const consumoReal = (t) => C0 + k * t;
+
+            let tValues = [];
+            let rValues = [];
+            let cValues = [];
+            
+            let t = 0;
+            let R = R0;
+            let diaCritico = -1;
+
+            // Variables para los métodos
+            let k1, k2, k3, k4;
+
+            while (t <= tMax) {
+                tValues.push(t.toFixed(2));
+                rValues.push(R.toFixed(2));
+                cValues.push(consumoReal(t).toFixed(2));
+
+                // Detectar día crítico
+                if (R <= RCrit && diaCritico === -1) {
+                    diaCritico = t;
+                }
+
+                // Evitar que la reserva sea negativa visualmente y parar simulación
+                if (R < 0) {
+                    rValues[rValues.length - 1] = 0;
+                    break; 
+                }
+
+                // Aplicar método numérico seleccionado
+                if (method === 'euler') {
+                    R = R + h * f(t, R);
+                } else if (method === 'heun') {
+                    k1 = f(t, R);
+                    k2 = f(t + h, R + h * k1);
+                    R = R + (h / 2) * (k1 + k2);
+                } else if (method === 'rk4') {
+                    k1 = f(t, R);
+                    k2 = f(t + h / 2, R + (h / 2) * k1);
+                    k3 = f(t + h / 2, R + (h / 2) * k2);
+                    k4 = f(t + h, R + h * k3);
+                    R = R + (h / 6) * (k1 + 2 * k2 + 2 * k3 + k4);
+                }
+
+                t += h;
+            }
+
+            actualizarGrafico(tValues, rValues, RCrit);
+            actualizarTabla(tValues, rValues, cValues, RCrit);
+            generarConclusiones(diaCritico, RCrit, method, tValues.length > 0 ? rValues[rValues.length-1] : 0, tMax, k, E, C0);
+        }
+
+        function actualizarGrafico(tData, rData, RCrit) {
+            const ctx = document.getElementById('reserveChart').getContext('2d');
+            
+            if (reserveChart) reserveChart.destroy();
+
+            // Arreglo para la línea crítica
+            const critData = Array(tData.length).fill(RCrit);
+
+            reserveChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: tData,
+                    datasets: [
+                        {
+                            label: 'Reserva R(t)',
+                            data: rData,
+                            borderColor: 'rgba(13, 110, 253, 1)',
+                            backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                            borderWidth: 2,
+                            fill: true,
+                            tension: 0.1
+                        },
+                        {
+                            label: 'Nivel Crítico',
+                            data: critData,
+                            borderColor: 'rgba(220, 53, 69, 1)',
+                            borderWidth: 2,
+                            borderDash: [5, 5],
+                            pointRadius: 0,
+                            fill: false
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        x: { title: { display: true, text: 'Tiempo (Días)' } },
+                        y: { title: { display: true, text: 'Litros' }, beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        function actualizarTabla(tData, rData, cData, RCrit) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = "";
+
+            for (let i = 0; i < tData.length; i++) {
+                let rVal = parseFloat(rData[i]);
+                let rowClass = "";
+                let estado = "Estable";
+
+                if (rVal <= 0) {
+                    rowClass = "table-danger";
+                    estado = "Vaciado Total";
+                } else if (rVal <= RCrit) {
+                    rowClass = "table-warning";
+                    estado = "Nivel Crítico";
+                }
+
+                tbody.innerHTML += `
+                    <tr class="${rowClass}">
+                        <td>${tData[i]}</td>
+                        <td><strong>${rData[i]}</strong></td>
+                        <td>${cData[i]}</td>
+                        <td>${estado}</td>
+                    </tr>
+                `;
+            }
+        }
+
+        function generarConclusiones(diaCritico, RCrit, method, rFinal, tMax, k, E, C0) {
+            const list = document.getElementById('conclusionsList');
+            let html = "";
+            
+            // ¿En cuántos días la reserva llega a un nivel crítico?
+            if (diaCritico !== -1) {
+                html += `<li><strong>¿En cuántos días la reserva llega a un nivel crítico?</strong> Las reservas caen por debajo del nivel crítico (${RCrit}L) aproximadamente en el <strong>día ${diaCritico.toFixed(2)}</strong>.</li>`;
+            } else {
+                html += `<li><strong>¿En cuántos días la reserva llega a un nivel crítico?</strong> Con los parámetros actuales, la reserva no alcanza el nivel crítico durante los ${tMax} días simulados.</li>`;
+            }
+
+            // ¿Qué pasa si aumenta el consumo diario?
+            html += `<li><strong>¿Qué pasa si aumenta el consumo diario (Pánico)?</strong> Actualmente el factor de pánico es de ${k} L extra por día. Si se incrementa este valor, la curva se volverá cóncava hacia abajo mucho más rápido, adelantando el día de desabastecimiento total.</li>`;
+
+            // ¿Qué pasa si se reduce el abastecimiento?
+            let balance = E - C0;
+            if (balance < 0) {
+                html += `<li><strong>¿Qué pasa si se reduce el abastecimiento?</strong> El abastecimiento actual (${E}) ya es menor que el consumo base (${C0}). El sistema está en déficit estructural desde el día 0. Reducir la entrada acelerará el colapso geométricamente.</li>`;
+            } else {
+                html += `<li><strong>¿Qué pasa si se reduce el abastecimiento?</strong> Aunque el abastecimiento ($E$) cubre el consumo inicial ($C_0$), el aumento progresivo del consumo lo superará eventualmente. Si se interrumpe la entrada, el vaciado será inmediato.</li>`;
+            }
+
+            // Diferencia entre métodos
+            let methodName = method === 'euler' ? 'Euler' : (method === 'heun' ? 'Heun' : 'Runge-Kutta 4');
+            html += `<li><strong>¿Qué método da una aproximación más estable y cuál es la diferencia?</strong> Estás usando <strong>${methodName}</strong>. <br>
+            <em>Euler</em> es un método de primer orden, rápido pero acumula mucho error a pasos grandes.<br>
+            <em>Heun</em> mejora esto promediando las pendientes al inicio y final del paso.<br>
+            <em>RK4</em> es el estándar de oro (cuarto orden): da una curva casi exacta sin necesidad de reducir drásticamente el paso temporal (h). En escenarios críticos logísticos, <strong>RK4 es el más recomendado</strong> para evitar subestimar el día de colapso.</li>`;
+
+            list.innerHTML = html;
+        }
+
+        // Ejecutar simulación al cargar la página
+        window.onload = simularReservas;
+    </script>
+</body>
+</html>
